@@ -1,0 +1,904 @@
+{
+  "version": "1.0.0",
+  "name": "小笨笨",
+  "canvasWidth": 864,
+  "canvasHeight": 1152,
+  "anchors": {
+    "canvasW": 864,
+    "canvasH": 1152,
+    "neckPivot": [
+      434,
+      492
+    ],
+    "headPivot": [
+      434,
+      386
+    ],
+    "bodyPivot": [
+      434,
+      835
+    ],
+    "eyeR": [
+      356,
+      314
+    ],
+    "eyeL": [
+      516,
+      307
+    ],
+    "nose": [
+      441,
+      402
+    ],
+    "mouth": [
+      440,
+      452
+    ],
+    "muzzle": [
+      440,
+      405
+    ],
+    "earR": [
+      302,
+      244
+    ],
+    "earL": [
+      566,
+      238
+    ],
+    "shoulderR": [
+      308,
+      505
+    ],
+    "shoulderL": [
+      560,
+      512
+    ],
+    "tailPivot": [
+      534,
+      772
+    ],
+    "duckCenter": [
+      440.0017482646038,
+      628.5040217701882
+    ]
+  },
+  "parts": [
+    {
+      "id": "tail_back",
+      "label": "蓬松小尾巴",
+      "group": "accessory",
+      "src": "./model/parts/tail_back.png",
+      "zIndex": 0,
+      "bounds": {
+        "x": 509,
+        "y": 644,
+        "w": 202,
+        "h": 191
+      },
+      "pivot": [
+        0.6181,
+        0.6701
+      ],
+      "meshCols": 10,
+      "meshRows": 10,
+      "role": "tail"
+    },
+    {
+      "id": "arm_R",
+      "label": "右臂毛绒爪",
+      "group": "body",
+      "src": "./model/parts/arm_R.png",
+      "zIndex": 1,
+      "bounds": {
+        "x": 136,
+        "y": 462,
+        "w": 213,
+        "h": 337
+      },
+      "pivot": [
+        0.3565,
+        0.4384
+      ],
+      "meshCols": 10,
+      "meshRows": 14,
+      "role": "arm_R"
+    },
+    {
+      "id": "arm_L",
+      "label": "左臂毛绒爪",
+      "group": "body",
+      "src": "./model/parts/arm_L.png",
+      "zIndex": 2,
+      "bounds": {
+        "x": 520,
+        "y": 475,
+        "w": 204,
+        "h": 326
+      },
+      "pivot": [
+        0.6481,
+        0.4444
+      ],
+      "meshCols": 10,
+      "meshRows": 14,
+      "role": "arm_L"
+    },
+    {
+      "id": "body_inner",
+      "label": "躯干脖颈与双腿",
+      "group": "body",
+      "src": "./model/parts/body_inner.png",
+      "zIndex": 3,
+      "bounds": {
+        "x": 252,
+        "y": 345,
+        "w": 363,
+        "h": 706
+      },
+      "pivot": [
+        0.5023,
+        0.6424
+      ],
+      "meshCols": 16,
+      "meshRows": 36,
+      "stencilWrite": 4,
+      "role": "body_inner"
+    },
+    {
+      "id": "neck_shadow",
+      "label": "下巴颈部投影",
+      "group": "body",
+      "src": "./model/parts/neck_shadow.png",
+      "zIndex": 4,
+      "bounds": {
+        "x": 363,
+        "y": 452,
+        "w": 142,
+        "h": 72
+      },
+      "pivot": [
+        0.5023,
+        0.4236
+      ],
+      "meshCols": 6,
+      "meshRows": 4,
+      "stencilTest": 4,
+      "role": "neck_shadow"
+    },
+    {
+      "id": "sweater_torso",
+      "label": "针织毛衣主体",
+      "group": "body",
+      "src": "./model/parts/sweater_torso.png",
+      "zIndex": 5,
+      "bounds": {
+        "x": 255,
+        "y": 420,
+        "w": 360,
+        "h": 388
+      },
+      "pivot": [
+        0.5023,
+        0.5382
+      ],
+      "meshCols": 14,
+      "meshRows": 14,
+      "role": "sweater"
+    },
+    {
+      "id": "hood_collar",
+      "label": "连帽针织领口",
+      "group": "body",
+      "src": "./model/parts/hood_collar.png",
+      "zIndex": 6,
+      "bounds": {
+        "x": 266,
+        "y": 418,
+        "w": 347,
+        "h": 123
+      },
+      "pivot": [
+        0.5023,
+        0.4132
+      ],
+      "meshCols": 12,
+      "meshRows": 6,
+      "role": "hood_collar"
+    },
+    {
+      "id": "duck_eye_R",
+      "label": "小鸭右纽扣眼",
+      "group": "accessory",
+      "src": "./model/parts/duck_eye_R.png",
+      "zIndex": 7,
+      "bounds": {
+        "x": 360,
+        "y": 539,
+        "w": 79,
+        "h": 78
+      },
+      "pivot": [
+        0.4617,
+        0.5014
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "role": "duck_patch"
+    },
+    {
+      "id": "duck_eye_L",
+      "label": "小鸭左纽扣眼",
+      "group": "accessory",
+      "src": "./model/parts/duck_eye_L.png",
+      "zIndex": 8,
+      "bounds": {
+        "x": 448,
+        "y": 545,
+        "w": 79,
+        "h": 78
+      },
+      "pivot": [
+        0.5638,
+        0.5065
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "role": "duck_patch"
+    },
+    {
+      "id": "duck_beak",
+      "label": "小鸭立体橙嘴",
+      "group": "accessory",
+      "src": "./model/parts/duck_beak.png",
+      "zIndex": 9,
+      "bounds": {
+        "x": 351,
+        "y": 602,
+        "w": 179,
+        "h": 114
+      },
+      "pivot": [
+        0.5093,
+        0.5716
+      ],
+      "meshCols": 8,
+      "meshRows": 6,
+      "role": "duck_beak"
+    },
+    {
+      "id": "ear_R",
+      "label": "右毛绒大垂耳",
+      "group": "head",
+      "src": "./model/parts/ear_R.png",
+      "zIndex": 10,
+      "bounds": {
+        "x": 202,
+        "y": 211,
+        "w": 134,
+        "h": 250
+      },
+      "pivot": [
+        0.3495,
+        0.2118
+      ],
+      "meshCols": 10,
+      "meshRows": 14,
+      "role": "ear_R"
+    },
+    {
+      "id": "ear_L",
+      "label": "左毛绒大垂耳",
+      "group": "head",
+      "src": "./model/parts/ear_L.png",
+      "zIndex": 11,
+      "bounds": {
+        "x": 536,
+        "y": 205,
+        "w": 127,
+        "h": 247
+      },
+      "pivot": [
+        0.6551,
+        0.2066
+      ],
+      "meshCols": 10,
+      "meshRows": 14,
+      "role": "ear_L"
+    },
+    {
+      "id": "face_base",
+      "label": "洁净毛绒头模",
+      "group": "head",
+      "src": "./model/parts/face_base.png",
+      "zIndex": 12,
+      "bounds": {
+        "x": 273,
+        "y": 129,
+        "w": 320,
+        "h": 360
+      },
+      "pivot": [
+        0.5023,
+        0.2865
+      ],
+      "meshCols": 14,
+      "meshRows": 14,
+      "stencilWrite": 5,
+      "role": "face_base"
+    },
+    {
+      "id": "blush_R",
+      "label": "右粉嫩腮红",
+      "group": "face",
+      "src": "./model/parts/blush_R.png",
+      "zIndex": 13,
+      "bounds": {
+        "x": 295,
+        "y": 346,
+        "w": 62,
+        "h": 44
+      },
+      "pivot": [
+        0.3773,
+        0.3194
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "role": "blush_R"
+    },
+    {
+      "id": "blush_L",
+      "label": "左粉嫩腮红",
+      "group": "face",
+      "src": "./model/parts/blush_L.png",
+      "zIndex": 14,
+      "bounds": {
+        "x": 511,
+        "y": 342,
+        "w": 62,
+        "h": 44
+      },
+      "pivot": [
+        0.6273,
+        0.316
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "role": "blush_L"
+    },
+    {
+      "id": "eye_R_sclera",
+      "label": "右眼白蒙版",
+      "group": "face",
+      "src": "./model/parts/eye_R_sclera.png",
+      "zIndex": 15,
+      "bounds": {
+        "x": 331,
+        "y": 286,
+        "w": 50,
+        "h": 56
+      },
+      "pivot": [
+        0.412,
+        0.2726
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "stencilWrite": 1,
+      "role": "eye_R_sclera"
+    },
+    {
+      "id": "eye_L_sclera",
+      "label": "左眼白蒙版",
+      "group": "face",
+      "src": "./model/parts/eye_L_sclera.png",
+      "zIndex": 16,
+      "bounds": {
+        "x": 491,
+        "y": 279,
+        "w": 50,
+        "h": 56
+      },
+      "pivot": [
+        0.5972,
+        0.2665
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "stencilWrite": 2,
+      "role": "eye_L_sclera"
+    },
+    {
+      "id": "eye_R_iris",
+      "label": "右琉璃豆豆眼",
+      "group": "face",
+      "src": "./model/parts/eye_R_iris.png",
+      "zIndex": 17,
+      "bounds": {
+        "x": 332,
+        "y": 287,
+        "w": 48,
+        "h": 54
+      },
+      "pivot": [
+        0.412,
+        0.2726
+      ],
+      "meshCols": 6,
+      "meshRows": 6,
+      "stencilTest": 1,
+      "role": "eye_R_iris"
+    },
+    {
+      "id": "eye_L_iris",
+      "label": "左琉璃豆豆眼",
+      "group": "face",
+      "src": "./model/parts/eye_L_iris.png",
+      "zIndex": 18,
+      "bounds": {
+        "x": 492,
+        "y": 280,
+        "w": 48,
+        "h": 54
+      },
+      "pivot": [
+        0.5972,
+        0.2665
+      ],
+      "meshCols": 6,
+      "meshRows": 6,
+      "stencilTest": 2,
+      "role": "eye_L_iris"
+    },
+    {
+      "id": "eye_R_highlight_sub",
+      "label": "右眼副高光",
+      "group": "face",
+      "src": "./model/parts/eye_R_highlight_sub.png",
+      "zIndex": 19,
+      "bounds": {
+        "x": 350,
+        "y": 310,
+        "w": 22,
+        "h": 20
+      },
+      "pivot": [
+        0.412,
+        0.2726
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "stencilTest": 1,
+      "role": "eye_R_hl_sub"
+    },
+    {
+      "id": "eye_L_highlight_sub",
+      "label": "左眼副高光",
+      "group": "face",
+      "src": "./model/parts/eye_L_highlight_sub.png",
+      "zIndex": 20,
+      "bounds": {
+        "x": 510,
+        "y": 303,
+        "w": 22,
+        "h": 20
+      },
+      "pivot": [
+        0.5972,
+        0.2665
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "stencilTest": 2,
+      "role": "eye_L_hl_sub"
+    },
+    {
+      "id": "eye_R_highlight_main",
+      "label": "右眼主高光",
+      "group": "face",
+      "src": "./model/parts/eye_R_highlight_main.png",
+      "zIndex": 21,
+      "bounds": {
+        "x": 339,
+        "y": 295,
+        "w": 26,
+        "h": 25
+      },
+      "pivot": [
+        0.412,
+        0.2726
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "stencilTest": 1,
+      "role": "eye_R_hl_main"
+    },
+    {
+      "id": "eye_L_highlight_main",
+      "label": "左眼主高光",
+      "group": "face",
+      "src": "./model/parts/eye_L_highlight_main.png",
+      "zIndex": 22,
+      "bounds": {
+        "x": 499,
+        "y": 288,
+        "w": 26,
+        "h": 25
+      },
+      "pivot": [
+        0.5972,
+        0.2665
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "stencilTest": 2,
+      "role": "eye_L_hl_main"
+    },
+    {
+      "id": "eye_R_starry",
+      "label": "右星星眼高光",
+      "group": "face",
+      "src": "./model/parts/eye_R_starry.png",
+      "zIndex": 23,
+      "bounds": {
+        "x": 337,
+        "y": 294,
+        "w": 39,
+        "h": 39
+      },
+      "pivot": [
+        0.412,
+        0.2726
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "stencilTest": 1,
+      "role": "eye_R_starry"
+    },
+    {
+      "id": "eye_L_starry",
+      "label": "左星星眼高光",
+      "group": "face",
+      "src": "./model/parts/eye_L_starry.png",
+      "zIndex": 24,
+      "bounds": {
+        "x": 497,
+        "y": 287,
+        "w": 39,
+        "h": 39
+      },
+      "pivot": [
+        0.5972,
+        0.2665
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "stencilTest": 2,
+      "role": "eye_L_starry"
+    },
+    {
+      "id": "eye_R_lashes_lower",
+      "label": "右下眼睑线",
+      "group": "face",
+      "src": "./model/parts/eye_R_lashes_lower.png",
+      "zIndex": 25,
+      "bounds": {
+        "x": 330,
+        "y": 313,
+        "w": 52,
+        "h": 29
+      },
+      "pivot": [
+        0.412,
+        0.2856
+      ],
+      "meshCols": 6,
+      "meshRows": 2,
+      "role": "eye_R_lower"
+    },
+    {
+      "id": "eye_L_lashes_lower",
+      "label": "左下眼睑线",
+      "group": "face",
+      "src": "./model/parts/eye_L_lashes_lower.png",
+      "zIndex": 26,
+      "bounds": {
+        "x": 490,
+        "y": 306,
+        "w": 52,
+        "h": 29
+      },
+      "pivot": [
+        0.5972,
+        0.2795
+      ],
+      "meshCols": 6,
+      "meshRows": 2,
+      "role": "eye_L_lower"
+    },
+    {
+      "id": "eye_R_lashes_upper",
+      "label": "右上眼睑线",
+      "group": "face",
+      "src": "./model/parts/eye_R_lashes_upper.png",
+      "zIndex": 27,
+      "bounds": {
+        "x": 326,
+        "y": 287,
+        "w": 59,
+        "h": 36
+      },
+      "pivot": [
+        0.412,
+        0.2595
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "role": "eye_R_upper"
+    },
+    {
+      "id": "eye_L_lashes_upper",
+      "label": "左上眼睑线",
+      "group": "face",
+      "src": "./model/parts/eye_L_lashes_upper.png",
+      "zIndex": 28,
+      "bounds": {
+        "x": 487,
+        "y": 280,
+        "w": 59,
+        "h": 36
+      },
+      "pivot": [
+        0.5972,
+        0.2535
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "role": "eye_L_upper"
+    },
+    {
+      "id": "eye_R_closed",
+      "label": "右微笑闭眼线",
+      "group": "face",
+      "src": "./model/parts/eye_R_closed.png",
+      "zIndex": 29,
+      "bounds": {
+        "x": 326,
+        "y": 296,
+        "w": 60,
+        "h": 34
+      },
+      "pivot": [
+        0.412,
+        0.2726
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "role": "eye_R_closed"
+    },
+    {
+      "id": "eye_L_closed",
+      "label": "左微笑闭眼线",
+      "group": "face",
+      "src": "./model/parts/eye_L_closed.png",
+      "zIndex": 30,
+      "bounds": {
+        "x": 486,
+        "y": 289,
+        "w": 60,
+        "h": 34
+      },
+      "pivot": [
+        0.5972,
+        0.2665
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "role": "eye_L_closed"
+    },
+    {
+      "id": "brow_R",
+      "label": "右毛绒眉",
+      "group": "face",
+      "src": "./model/parts/brow_R.png",
+      "zIndex": 31,
+      "bounds": {
+        "x": 324,
+        "y": 257,
+        "w": 54,
+        "h": 33
+      },
+      "pivot": [
+        0.4074,
+        0.2378
+      ],
+      "meshCols": 8,
+      "meshRows": 2,
+      "role": "brow_R"
+    },
+    {
+      "id": "brow_L",
+      "label": "左毛绒眉",
+      "group": "face",
+      "src": "./model/parts/brow_L.png",
+      "zIndex": 32,
+      "bounds": {
+        "x": 494,
+        "y": 250,
+        "w": 54,
+        "h": 33
+      },
+      "pivot": [
+        0.6019,
+        0.2318
+      ],
+      "meshCols": 8,
+      "meshRows": 2,
+      "role": "brow_L"
+    },
+    {
+      "id": "muzzle_base",
+      "label": "立体毛绒吻部",
+      "group": "face",
+      "src": "./model/parts/muzzle_base.png",
+      "zIndex": 33,
+      "bounds": {
+        "x": 323,
+        "y": 299,
+        "w": 230,
+        "h": 196
+      },
+      "pivot": [
+        0.5093,
+        0.3516
+      ],
+      "meshCols": 10,
+      "meshRows": 10,
+      "role": "muzzle"
+    },
+    {
+      "id": "mouth_cavity",
+      "label": "口腔蒙版",
+      "group": "face",
+      "src": "./model/parts/mouth_cavity.png",
+      "zIndex": 34,
+      "bounds": {
+        "x": 407,
+        "y": 435,
+        "w": 66,
+        "h": 58
+      },
+      "pivot": [
+        0.5093,
+        0.3941
+      ],
+      "meshCols": 8,
+      "meshRows": 6,
+      "stencilWrite": 3,
+      "role": "mouth_cavity"
+    },
+    {
+      "id": "mouth_tongue",
+      "label": "粉嫩小狗舌头",
+      "group": "face",
+      "src": "./model/parts/mouth_tongue.png",
+      "zIndex": 35,
+      "bounds": {
+        "x": 414,
+        "y": 443,
+        "w": 52,
+        "h": 56
+      },
+      "pivot": [
+        0.5093,
+        0.4063
+      ],
+      "meshCols": 6,
+      "meshRows": 4,
+      "stencilTest": 3,
+      "role": "mouth_tongue"
+    },
+    {
+      "id": "mouth_teeth",
+      "label": "奶白小犬齿",
+      "group": "face",
+      "src": "./model/parts/mouth_teeth.png",
+      "zIndex": 36,
+      "bounds": {
+        "x": 412,
+        "y": 434,
+        "w": 56,
+        "h": 32
+      },
+      "pivot": [
+        0.5093,
+        0.3898
+      ],
+      "meshCols": 6,
+      "meshRows": 2,
+      "stencilTest": 3,
+      "role": "mouth_teeth"
+    },
+    {
+      "id": "mouth_lip_open",
+      "label": "张嘴唇廓",
+      "group": "face",
+      "src": "./model/parts/mouth_lip_open.png",
+      "zIndex": 37,
+      "bounds": {
+        "x": 405,
+        "y": 435,
+        "w": 70,
+        "h": 60
+      },
+      "pivot": [
+        0.5093,
+        0.3941
+      ],
+      "meshCols": 8,
+      "meshRows": 6,
+      "role": "mouth_lip_open"
+    },
+    {
+      "id": "mouth_pout",
+      "label": "嘟嘴口型",
+      "group": "face",
+      "src": "./model/parts/mouth_pout.png",
+      "zIndex": 38,
+      "bounds": {
+        "x": 421,
+        "y": 436,
+        "w": 38,
+        "h": 40
+      },
+      "pivot": [
+        0.5093,
+        0.3958
+      ],
+      "meshCols": 6,
+      "meshRows": 4,
+      "role": "mouth_pout"
+    },
+    {
+      "id": "mouth_closed",
+      "label": "闭嘴微笑弧线",
+      "group": "face",
+      "src": "./model/parts/mouth_closed.png",
+      "zIndex": 39,
+      "bounds": {
+        "x": 408,
+        "y": 432,
+        "w": 64,
+        "h": 35
+      },
+      "pivot": [
+        0.5093,
+        0.3924
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "role": "mouth_closed"
+    },
+    {
+      "id": "nose",
+      "label": "黑绒圆鼻头",
+      "group": "face",
+      "src": "./model/parts/nose.png",
+      "zIndex": 40,
+      "bounds": {
+        "x": 393,
+        "y": 358,
+        "w": 96,
+        "h": 90
+      },
+      "pivot": [
+        0.5104,
+        0.349
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "role": "nose"
+    }
+  ]
+}

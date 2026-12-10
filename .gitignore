@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build & static packaging outputs
+dist/
+*.zip
+
+# Local raw generation scratch & QA screenshots
+assets_raw/
+qa_shots/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS & Editor files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+.env
+.env.*
