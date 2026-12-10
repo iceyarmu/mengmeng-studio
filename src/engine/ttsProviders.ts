@@ -40,6 +40,7 @@ export interface CloudProviderSpec {
   models?: CloudModelOption[];
   modelSelectMode?: 'select' | 'input';
   usesModelField: boolean;
+  usesAppIdField?: boolean;
   hintZh: string;
   hintEn: string;
 }
@@ -148,8 +149,9 @@ export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
       'doubao-seed-tts-2.0': VOLC_VOICES_2_0,
     },
     usesModelField: true,
-    hintZh: '调用豆包语音 HTTP 单向流式接口（支持字词时间戳精准 LipSync），密钥仅保存在本机浏览器。',
-    hintEn: 'Calls Doubao Voice HTTP streaming API with word-level LipSync. Key stays in your browser only.',
+    usesAppIdField: true,
+    hintZh: '使用 X-Api-App-Key (App ID) + X-Api-Access-Key (Access Token) 浏览器直连豆包语音 HTTP 单向流式接口，凭据仅存本机。',
+    hintEn: 'Connects directly from browser using X-Api-App-Key + X-Api-Access-Key. Credentials stay local only.',
   },
   {
     id: 'minimax',
@@ -352,10 +354,14 @@ export async function synthesizeCloudSpeech(
   const defaultBase = getProviderSpec(provider).defaultConfig.baseUrl;
   const base = (creds.baseUrl.trim() || defaultBase).replace(/\/+$/, '');
   const key = creds.apiKey.trim();
+  const appId = creds.appId.trim();
   const model = creds.model.trim();
   const voice = creds.voice.trim();
 
   if (!key) throw new CloudTtsError('config', 'missing API key');
+  if (provider === 'volcengine' && !appId) {
+    throw new CloudTtsError('config', 'missing App ID');
+  }
 
   if (provider === 'openai') {
     const endpoint = base.endsWith('/audio/speech') ? base : `${base}/audio/speech`;
@@ -406,9 +412,9 @@ export async function synthesizeCloudSpeech(
   }
 
   if (provider === 'volcengine') {
-    // Official Seed-TTS 3.0 / 2.0 HTTP streaming endpoint using CORS-safe `?api_key=` query auth
-    // (only sends CORS-whitelisted headers `Content-Type` and `X-Api-Request-Id` so browsers connect directly with zero proxy!)
+    // Official Seed-TTS 3.0 / 2.0 HTTP streaming endpoint with CORS-whitelisted App ID + Access Token headers
     const modelId = model || 'doubao-seed-tts-3.0';
+    const resourceId = modelId === 'doubao-seed-tts-2.0' ? 'seed-tts-2.0' : 'seed-tts-3.0';
     const fallbackVoice = getProviderVoices('volcengine', modelId)[0]?.id ?? 'multi_female_tuanzi_v3_uranus_bigtts';
     const voiceId = voice || fallbackVoice;
     const encodedVoice = encodeURIComponent(voiceId);
@@ -417,15 +423,16 @@ export async function synthesizeCloudSpeech(
     const endpointPath = cleanBase.includes('/api/v3/text-to-speech/')
       ? cleanBase.replace('{voice_id}', encodedVoice)
       : `${cleanBase}/api/v3/text-to-speech/${encodedVoice}/streaming`;
-    const params = new URLSearchParams(existingQuery ?? '');
-    params.set('api_key', key);
-    const endpoint = `${endpointPath}?${params.toString()}`;
+    const endpoint = existingQuery ? `${endpointPath}?${existingQuery}` : endpointPath;
 
     const res = await fetch(endpoint, {
       method: 'POST',
       signal,
       headers: {
         'Content-Type': 'application/json',
+        'X-Api-App-Key': appId,
+        'X-Api-Access-Key': key,
+        'X-Api-Resource-Id': resourceId,
         'X-Api-Request-Id': makeUuid(),
       },
       body: JSON.stringify({

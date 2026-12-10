@@ -40,7 +40,9 @@ export const SpeechPanel: React.FC<SpeechPanelProps> = ({ locale, activeCharacte
   const statusText = (() => {
     if (error) {
       if (error.code === 'config') {
-        return t(locale, 'speech.configMissing');
+        return spec.usesAppIdField
+          ? t(locale, 'speech.configMissingVolc')
+          : t(locale, 'speech.configMissing');
       }
       return error.message;
     }
@@ -135,13 +137,24 @@ export const SpeechPanel: React.FC<SpeechPanelProps> = ({ locale, activeCharacte
           aria-label={t(locale, 'speech.endpoint')}
         />
 
+        {spec.usesAppIdField && (
+          <input
+            type="text"
+            className="speech-input"
+            value={creds.appId}
+            onChange={(e) => engine.updateActiveProviderConfig({ appId: e.target.value })}
+            placeholder={t(locale, 'speech.appId')}
+            aria-label={t(locale, 'speech.appId')}
+          />
+        )}
+
         <input
           type="password"
           className="speech-input"
           value={creds.apiKey}
           onChange={(e) => engine.updateActiveProviderConfig({ apiKey: e.target.value })}
-          placeholder={t(locale, 'speech.apiKey')}
-          aria-label={t(locale, 'speech.apiKey')}
+          placeholder={spec.usesAppIdField ? t(locale, 'speech.accessToken') : t(locale, 'speech.apiKey')}
+          aria-label={spec.usesAppIdField ? t(locale, 'speech.accessToken') : t(locale, 'speech.apiKey')}
           autoComplete="off"
         />
 
