@@ -14,8 +14,10 @@ import {
   Smile,
   Sun,
   Video,
+  Volume2,
   Wind,
 } from 'lucide-react';
+import { SpeechPanel } from './SpeechPanel';
 import { EXPRESSION_PRESETS, PARAM_DEFINITIONS, VOWEL_PRESETS } from '../engine/presets';
 import {
   CHARACTERS,
@@ -31,11 +33,12 @@ import {
 } from '../engine/types';
 import { t, type Locale } from '../i18n/translations';
 
-export type MobileSheetTab = 'expr' | 'track' | 'params' | 'layers' | 'physics' | null;
+export type MobileSheetTab = 'expr' | 'speech' | 'track' | 'params' | 'layers' | 'physics' | null;
 
 interface MobileStudioChromeProps {
   activeCharacter: CharacterId;
   onSelectCharacter: (id: CharacterId) => void;
+  speechSpeaking: boolean;
   locale: Locale;
   fps: number;
   mode: TrackingMode;
@@ -88,6 +91,7 @@ interface MobileStudioChromeProps {
 export const MobileStudioChrome: React.FC<MobileStudioChromeProps> = ({
   activeCharacter,
   onSelectCharacter,
+  speechSpeaking,
   locale,
   fps,
   mode,
@@ -296,6 +300,10 @@ export const MobileStudioChrome: React.FC<MobileStudioChromeProps> = ({
                   ))}
                 </div>
               </>
+            )}
+
+            {activeSheet === 'speech' && (
+              <SpeechPanel locale={locale} activeCharacter={activeCharacter} />
             )}
 
             {activeSheet === 'track' && (
@@ -566,20 +574,28 @@ export const MobileStudioChrome: React.FC<MobileStudioChromeProps> = ({
         </section>
       )}
 
-      {/* 5-Tab MD3 Bottom Dock */}
+      {/* 6-Tab MD3 Bottom Dock */}
       <nav className="mobile-dock glass-panel" aria-label="Studio Navigation">
         <button
           className={`mobile-dock-btn ${activeSheet === 'expr' ? 'active' : ''}`}
           onClick={() => toggleTab('expr')}
         >
-          <Smile size={18} />
+          <Smile size={17} />
           <span>{t(locale, 'tab.expr')}</span>
+        </button>
+        <button
+          className={`mobile-dock-btn ${activeSheet === 'speech' ? 'active' : ''}`}
+          onClick={() => toggleTab('speech')}
+        >
+          <Volume2 size={17} />
+          <span>{t(locale, 'tab.speech')}</span>
+          {speechSpeaking && <span className="dock-live-dot" />}
         </button>
         <button
           className={`mobile-dock-btn ${activeSheet === 'track' ? 'active' : ''}`}
           onClick={() => toggleTab('track')}
         >
-          <Video size={18} />
+          <Video size={17} />
           <span>{t(locale, 'tab.track')}</span>
           {telemetry.active && <span className="dock-live-dot" />}
         </button>
@@ -587,21 +603,21 @@ export const MobileStudioChrome: React.FC<MobileStudioChromeProps> = ({
           className={`mobile-dock-btn ${activeSheet === 'params' ? 'active' : ''}`}
           onClick={() => toggleTab('params')}
         >
-          <Sliders size={18} />
+          <Sliders size={17} />
           <span>{t(locale, 'tab.params')}</span>
         </button>
         <button
           className={`mobile-dock-btn ${activeSheet === 'layers' ? 'active' : ''}`}
           onClick={() => toggleTab('layers')}
         >
-          <Layers size={18} />
+          <Layers size={17} />
           <span>{t(locale, 'tab.layers')}</span>
         </button>
         <button
           className={`mobile-dock-btn ${activeSheet === 'physics' ? 'active' : ''}`}
           onClick={() => toggleTab('physics')}
         >
-          <Wind size={18} />
+          <Wind size={17} />
           <span>{t(locale, 'tab.physics')}</span>
         </button>
       </nav>

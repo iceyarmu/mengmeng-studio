@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Camera,
   Eye,
@@ -18,6 +18,8 @@ import { clamp, lerp } from './engine/bezierWarp';
 import { LocalFaceTracker } from './engine/faceTracker';
 import { PhysicsEngine } from './engine/physics';
 import { EXPRESSION_PRESETS, PARAM_DEFINITIONS, VOWEL_PRESETS } from './engine/presets';
+import { getSpeechEngine, type MouthLipSyncSample } from './engine/speech';
+import type { CloudProviderId } from './engine/ttsProviders';
 import {
   CHARACTERS,
   DEFAULT_PARAMS,
@@ -37,6 +39,7 @@ import {
 import { WebGL2Live2DRenderer, type ViewTransform } from './engine/webglRenderer';
 import { LayerLightbox } from './components/LayerLightbox';
 import { MobileStudioChrome, type MobileSheetTab } from './components/MobileStudioChrome';
+import { SpeechPanel } from './components/SpeechPanel';
 import { t, type Locale } from './i18n/translations';
 
 declare global {
@@ -62,6 +65,10 @@ declare global {
       selectExpression: (id: string) => void;
       selectVowel: (v: VowelKey) => void;
       setCharacter: (id: CharacterId) => void;
+      setInspectorTab: (tab: 'params' | 'layers' | 'physics' | 'speech') => void;
+      setSpeechProvider: (id: CloudProviderId) => void;
+      startMockSpeech: (text: string) => Promise<void>;
+      stopSpeech: () => void;
     };
   }
 }
@@ -83,7 +90,9 @@ export default function App() {
 
   const [activeExpression, setActiveExpression] = useState<string>('neutral');
   const [activeVowel, setActiveVowel] = useState<VowelKey>(null);
-  const [inspectorTab, setInspectorTab] = useState<'params' | 'layers' | 'physics'>('params');
+  const [inspectorTab, setInspectorTab] = useState<'params' | 'layers' | 'physics' | 'speech'>('params');
+  const speechEngine = getSpeechEngine();
+  const speechState = useSyncExternalStore(speechEngine.subscribe, speechEngine.getSnapshot);
   const [paramCat, setParamCat] = useState<'all' | 'head' | 'eyes' | 'mouth' | 'plush'>('all');
   const [layerCat, setLayerCat] = useState<'all' | PartGroup>('all');
   const [mobileSheet, setMobileSheet] = useState<MobileSheetTab>(null);
@@ -120,6 +129,14 @@ export default function App() {
 
   const currentParamsRef = useRef<Live2DParams>({ ...DEFAULT_PARAMS });
   const targetParamsRef = useRef<Live2DParams>({ ...DEFAULT_PARAMS });
+  const renderParamsRef = useRef<Live2DParams>({ ...DEFAULT_PARAMS });
+  const lipSyncSampleRef = useRef<MouthLipSyncSample>({
+    open: 0,
+    form: 0.25,
+    funnel: 0,
+    tongue: 0,
+    headNod: 0,
+  });
   const physicsCfgRef = useRef<PhysicsConfig>(physicsCfg);
   const modeRef = useRef<TrackingMode>(mode);
   const wireframeRef = useRef<boolean>(wireframe);
@@ -502,8 +519,20 @@ export default function App() {
         cur[k] = lerp(cur[k], target[k], lerpFactor);
       });
 
+      // Overlay real-audio hybrid LipSync onto a scratch renderParams copy so user sliders/expressions stay clean
+      const renderP = renderParamsRef.current;
+      Object.assign(renderP, cur);
+      const lipOut = lipSyncSampleRef.current;
+      if (getSpeechEngine().sampleMouth(lipOut, dt)) {
+        renderP.ParamMouthOpenY = lipOut.open;
+        renderP.ParamMouthForm = lipOut.form;
+        renderP.ParamMouthFunnel = lipOut.funnel;
+        renderP.ParamTongueOut = lipOut.tongue;
+        renderP.ParamAngleY = clamp(renderP.ParamAngleY + lipOut.headNod, -28, 28);
+      }
+
       // Step Physics3 coupled pendulum chains
-      const phys = physicsEngineRef.current.step(dt, cur, physicsCfgRef.current);
+      const phys = physicsEngineRef.current.step(dt, renderP, physicsCfgRef.current);
 
       // Mobile smart conservative auto-framing lift when bottom sheet is open (never clips ears/tuft!)
       const activeMobSheet = isMobileRef.current ? mobileSheetRef.current : null;
@@ -522,13 +551,13 @@ export default function App() {
         panY: userViewRef.current.panY + sheetAutoOffsetRef.current.panY,
       };
 
-      renderer.render(cur, phys, finalView, wireframeRef.current);
+      renderer.render(renderP, phys, finalView, wireframeRef.current);
 
       // Throttled ~15 Hz UI state sync for sliders & telemetry numbers
       uiSyncAccum += dt;
       if (uiSyncAccum >= 0.066) {
         uiSyncAccum = 0;
-        setParamsUi({ ...cur });
+        setParamsUi({ ...renderP });
         if (trackerRef.current.telemetry.active && !mockTrackingRef.current.active) {
           setTelemetry({ ...trackerRef.current.telemetry });
         }
@@ -617,6 +646,10 @@ export default function App() {
       selectExpression: (id) => applyExpression(id),
       selectVowel: (v) => applyVowel(v),
       setCharacter: (id) => handleSelectCharacter(id),
+      setInspectorTab: (tab) => setInspectorTab(tab),
+      setSpeechProvider: (id) => getSpeechEngine().setProvider(id),
+      startMockSpeech: (txt) => getSpeechEngine().startMockLipSync(txt),
+      stopSpeech: () => getSpeechEngine().stop(),
     };
     return () => {
       delete window.__studioDemo;
@@ -725,6 +758,7 @@ export default function App() {
         <MobileStudioChrome
           activeCharacter={activeCharId}
           onSelectCharacter={handleSelectCharacter}
+          speechSpeaking={speechState.status === 'speaking'}
           locale={locale}
           fps={fps}
           mode={mode}
@@ -987,10 +1021,10 @@ export default function App() {
             </section>
           </aside>
 
-          {/* Desktop Right Floating Inspector: Params / Layers / Physics */}
+          {/* Desktop Right Floating Inspector: Params / Layers / Physics / Speech */}
           <aside className="desktop-right-dock glass-panel">
             <div className="inspector-tabs">
-              {(['params', 'layers', 'physics'] as const).map((tab) => (
+              {(['params', 'layers', 'physics', 'speech'] as const).map((tab) => (
                 <button
                   key={tab}
                   className={`inspector-tab-btn ${inspectorTab === tab ? 'active' : ''}`}
@@ -1168,6 +1202,12 @@ export default function App() {
                     />
                   </div>
                 ))}
+              </div>
+            )}
+
+            {inspectorTab === 'speech' && (
+              <div className="inspector-scroll">
+                <SpeechPanel locale={locale} activeCharacter={activeCharId} />
               </div>
             )}
           </aside>
