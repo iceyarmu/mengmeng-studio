@@ -1,7 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { Loader2, Square, Volume2 } from 'lucide-react';
 import { getSpeechEngine } from '../engine/speech';
-import { CLOUD_PROVIDERS, getProviderSpec } from '../engine/ttsProviders';
+import { CLOUD_PROVIDERS, getProviderSpec, getProviderVoices } from '../engine/ttsProviders';
 import type { CharacterId } from '../engine/types';
 import { t, type Locale } from '../i18n/translations';
 
@@ -21,8 +21,9 @@ export const SpeechPanel: React.FC<SpeechPanelProps> = ({ locale, activeCharacte
   const spec = getProviderSpec(settings.provider);
   const creds = settings.providers[settings.provider];
   const busy = status === 'preparing' || status === 'speaking';
+  const activeVoices = getProviderVoices(settings.provider, creds.model);
 
-  const isPresetVoice = spec.voices.some((v) => v.id === creds.voice);
+  const isPresetVoice = activeVoices.some((v) => v.id === creds.voice);
   const [customVoiceMode, setCustomVoiceMode] = useState(!isPresetVoice && creds.voice.length > 0);
   const showCustomInput = customVoiceMode || (!isPresetVoice && creds.voice.length > 0);
 
@@ -39,9 +40,7 @@ export const SpeechPanel: React.FC<SpeechPanelProps> = ({ locale, activeCharacte
   const statusText = (() => {
     if (error) {
       if (error.code === 'config') {
-        return settings.provider === 'volcengine'
-          ? t(locale, 'speech.configMissingVolc')
-          : t(locale, 'speech.configMissing');
+        return t(locale, 'speech.configMissing');
       }
       return error.message;
     }
@@ -136,45 +135,63 @@ export const SpeechPanel: React.FC<SpeechPanelProps> = ({ locale, activeCharacte
           aria-label={t(locale, 'speech.endpoint')}
         />
 
-        {spec.usesAppIdField && (
-          <input
-            type="text"
-            className="speech-input"
-            value={creds.appId}
-            onChange={(e) => engine.updateActiveProviderConfig({ appId: e.target.value })}
-            placeholder={t(locale, 'speech.appId')}
-            aria-label={t(locale, 'speech.appId')}
-          />
-        )}
-
         <input
           type="password"
           className="speech-input"
           value={creds.apiKey}
           onChange={(e) => engine.updateActiveProviderConfig({ apiKey: e.target.value })}
-          placeholder={spec.usesAppIdField ? t(locale, 'speech.accessToken') : t(locale, 'speech.apiKey')}
-          aria-label={spec.usesAppIdField ? t(locale, 'speech.accessToken') : t(locale, 'speech.apiKey')}
+          placeholder={t(locale, 'speech.apiKey')}
+          aria-label={t(locale, 'speech.apiKey')}
           autoComplete="off"
         />
 
-        {spec.usesModelField && (
-          <input
-            type="text"
-            className="speech-input"
-            list={`speech-models-${spec.id}`}
-            value={creds.model}
-            onChange={(e) => engine.updateActiveProviderConfig({ model: e.target.value })}
-            placeholder={spec.usesAppIdField ? t(locale, 'speech.resourceId') : t(locale, 'speech.model')}
-            aria-label={spec.usesAppIdField ? t(locale, 'speech.resourceId') : t(locale, 'speech.model')}
-          />
-        )}
-        {spec.models && (
-          <datalist id={`speech-models-${spec.id}`}>
-            {spec.models.map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
-        )}
+        {spec.usesModelField && spec.modelSelectMode === 'select' && spec.models ? (
+          <>
+            <div className="section-label" style={{ marginTop: 2 }}>
+              {t(locale, 'speech.model')}
+            </div>
+            <select
+              className="speech-select"
+              value={creds.model || spec.defaultConfig.model}
+              onChange={(e) => {
+                const nextModel = e.target.value;
+                const nextVoices = getProviderVoices(settings.provider, nextModel);
+                const voiceValid = nextVoices.some((v) => v.id === creds.voice);
+                setCustomVoiceMode(false);
+                engine.updateActiveProviderConfig({
+                  model: nextModel,
+                  ...(!voiceValid && nextVoices[0] ? { voice: nextVoices[0].id } : {}),
+                });
+              }}
+              aria-label={t(locale, 'speech.model')}
+            >
+              {spec.models.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : spec.usesModelField ? (
+          <>
+            <input
+              type="text"
+              className="speech-input"
+              list={`speech-models-${spec.id}`}
+              value={creds.model}
+              onChange={(e) => engine.updateActiveProviderConfig({ model: e.target.value })}
+              placeholder={t(locale, 'speech.model')}
+              aria-label={t(locale, 'speech.model')}
+            />
+            {spec.models && (
+              <datalist id={`speech-models-${spec.id}`}>
+                {spec.models.map((m) => (
+                  <option key={m.id} value={m.id} />
+                ))}
+              </datalist>
+            )}
+          </>
+        ) : null}
 
         <div className="section-label" style={{ marginTop: 2 }}>
           {t(locale, 'speech.voice')}
@@ -192,7 +209,7 @@ export const SpeechPanel: React.FC<SpeechPanelProps> = ({ locale, activeCharacte
             }
           }}
         >
-          {spec.voices.map((v) => (
+          {activeVoices.map((v) => (
             <option key={v.id} value={v.id}>
               {v.label}
             </option>

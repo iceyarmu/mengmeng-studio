@@ -1,11 +1,14 @@
 /**
- * Cloud TTS Provider Adapters (100% browser-direct CORS verified)
+ * Cloud TTS Provider Adapters
  * Supported providers:
  * - OpenAI:      POST {baseUrl}/audio/speech  (Bearer API Key -> binary MP3)
  * - Grok (xAI):  POST {baseUrl}/tts           (Bearer API Key -> binary MP3)
- * - Volcengine:  POST {baseUrl}/api/v3/tts/unidirectional (X-Api-App-Key + X-Api-Access-Key + X-Api-Resource-Id -> NDJSON Base64 MP3)
+ * - Volcengine:  POST {baseUrl}/api/v3/text-to-speech/{voice_id}/streaming
+ *                (X-Api-Key + model_id: doubao-seed-tts-3.0 / doubao-seed-tts-2.0 -> JSONL audio + alignment)
  * - MiniMax:     POST {baseUrl}/v1/t2a_v2     (Bearer API Key -> JSON hex MP3)
  */
+
+import type { WordAlignment } from './viseme';
 
 export type CloudProviderId = 'openai' | 'grok' | 'volcengine' | 'minimax';
 
@@ -14,11 +17,16 @@ export interface CloudVoiceOption {
   label: string;
 }
 
+export interface CloudModelOption {
+  id: string;
+  label: string;
+}
+
 export interface ProviderCredentials {
   baseUrl: string;
-  apiKey: string; // OpenAI / Grok / MiniMax API Key; Volcengine Access Token
-  appId: string; // Volcengine X-Api-App-Key
-  model: string; // OpenAI / MiniMax model; Volcengine X-Api-Resource-Id (e.g. seed-tts-2.0)
+  apiKey: string;
+  appId: string; // reserved for backward compatibility with stored settings
+  model: string;
   voice: string;
 }
 
@@ -28,12 +36,39 @@ export interface CloudProviderSpec {
   nameEn: string;
   defaultConfig: ProviderCredentials;
   voices: CloudVoiceOption[];
-  models?: string[];
+  voicesByModel?: Record<string, CloudVoiceOption[]>;
+  models?: CloudModelOption[];
+  modelSelectMode?: 'select' | 'input';
   usesModelField: boolean;
-  usesAppIdField: boolean;
   hintZh: string;
   hintEn: string;
 }
+
+export interface SynthesizeResult {
+  audio: ArrayBuffer;
+  words?: WordAlignment[];
+}
+
+const VOLC_VOICES_3_0: CloudVoiceOption[] = [
+  { id: 'multi_female_tuanzi_v3_uranus_bigtts', label: '团子 3.0 (通用·可爱)' },
+  { id: 'multi_female_qiaopinv_v3_uranus_bigtts', label: '俏皮女声 3.0 (角色扮演)' },
+  { id: 'multi_male_liangsangmengzai_v3_uranus_bigtts', label: '亮嗓萌仔 3.0 (角色扮演)' },
+  { id: 'multi_female_mizai_v3_uranus_bigtts', label: '黑猫侦探社咪仔 3.0' },
+  { id: 'multi_female_wenrouxiaoya_v3_uranus_bigtts', label: '温柔小雅 3.0 (通用)' },
+  { id: 'multi_female_wenroushunv_v3_uranus_bigtts', label: '温柔淑女 3.0 (豆包同款)' },
+  { id: 'multi_male_yangguangqingnian_v3_uranus_bigtts', label: '阳光青年 3.0 (通用)' },
+  { id: 'multi_female_emosarah_v3_uranus_bigtts', label: 'Naomi 3.0 (English)' },
+  { id: 'multi_male_jamie_v3_uranus_bigtts', label: 'Jamie 3.0 (English)' },
+];
+
+const VOLC_VOICES_2_0: CloudVoiceOption[] = [
+  { id: 'zh_female_vv_uranus_bigtts', label: 'Vivi 2.0 (中英通用)' },
+  { id: 'zh_female_xiaohe_uranus_bigtts', label: '小何 2.0 (软萌可爱)' },
+  { id: 'zh_male_m191_uranus_bigtts', label: '云舟 2.0 (阳光自然)' },
+  { id: 'zh_male_taocheng_uranus_bigtts', label: '小天 2.0 (活力男声)' },
+  { id: 'zh_female_tianmeixiaoyuan_moon_bigtts', label: '甜美小源 2.0' },
+  { id: 'zh_female_linjianvhai_moon_bigtts', label: '邻家女孩 2.0' },
+];
 
 export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
   {
@@ -47,7 +82,12 @@ export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
       model: 'gpt-4o-mini-tts',
       voice: 'coral',
     },
-    models: ['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd'],
+    models: [
+      { id: 'gpt-4o-mini-tts', label: 'gpt-4o-mini-tts' },
+      { id: 'tts-1', label: 'tts-1' },
+      { id: 'tts-1-hd', label: 'tts-1-hd' },
+    ],
+    modelSelectMode: 'input',
     voices: [
       { id: 'coral', label: 'coral (温暖活泼)' },
       { id: 'nova', label: 'nova (清脆明亮)' },
@@ -61,7 +101,6 @@ export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
       { id: 'onyx', label: 'onyx (低沉磁性)' },
     ],
     usesModelField: true,
-    usesAppIdField: false,
     hintZh: '调用 OpenAI /audio/speech 接口。密钥仅保存在本机浏览器。',
     hintEn: 'Calls OpenAI /audio/speech directly. Key stays in your browser only.',
   },
@@ -84,7 +123,6 @@ export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
       { id: 'leo', label: 'leo (沉稳厚重)' },
     ],
     usesModelField: false,
-    usesAppIdField: false,
     hintZh: '调用 xAI /v1/tts 接口，支持 [laugh] / [pause] 标签。密钥仅存本机。',
     hintEn: 'Calls xAI /v1/tts directly (supports [laugh]/[pause]). Key stays local.',
   },
@@ -93,25 +131,25 @@ export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
     nameZh: '火山引擎',
     nameEn: 'Volcengine',
     defaultConfig: {
-      baseUrl: 'https://openspeech.bytedance.com',
+      baseUrl: 'https://voice.cn-beijing.volces.com',
       apiKey: '',
       appId: '',
-      model: 'seed-tts-2.0',
-      voice: 'zh_female_tianmeixiaoyuan_moon_bigtts',
+      model: 'doubao-seed-tts-3.0',
+      voice: 'multi_female_tuanzi_v3_uranus_bigtts',
     },
-    models: ['seed-tts-2.0', 'seed-tts-1.0', 'volc.service_type.10029'],
-    voices: [
-      { id: 'zh_female_tianmeixiaoyuan_moon_bigtts', label: '甜美小源 (豆包大模型)' },
-      { id: 'zh_female_linjianvhai_moon_bigtts', label: '邻家女孩 (豆包大模型)' },
-      { id: 'zh_female_shuangkuaisisi_moon_bigtts', label: '爽快思思 (豆包大模型)' },
-      { id: 'zh_female_wanwanxiaohe_moon_bigtts', label: '湾湾小何 (软萌可爱)' },
-      { id: 'zh_male_yangguangqingnian_moon_bigtts', label: '阳光青年 (豆包大模型)' },
-      { id: 'zh_male_aojiaobazong_moon_bigtts', label: '傲娇霸总 (豆包大模型)' },
+    models: [
+      { id: 'doubao-seed-tts-3.0', label: 'doubao-seed-tts-3.0' },
+      { id: 'doubao-seed-tts-2.0', label: 'doubao-seed-tts-2.0' },
     ],
+    modelSelectMode: 'select',
+    voices: VOLC_VOICES_3_0,
+    voicesByModel: {
+      'doubao-seed-tts-3.0': VOLC_VOICES_3_0,
+      'doubao-seed-tts-2.0': VOLC_VOICES_2_0,
+    },
     usesModelField: true,
-    usesAppIdField: true,
-    hintZh: '调用豆包语音 v3 HTTP 接口（App ID + Access Token + Resource ID），凭据仅存本机。',
-    hintEn: 'Calls Volcengine Doubao TTS v3 (App ID + Access Token + Resource ID). Local only.',
+    hintZh: '按豆包语音 HTTP 单向流式接口调用（X-Api-Key + 字词时间戳精准 LipSync）。如遇浏览器 CORS 限制，可将接口地址改为反代地址。',
+    hintEn: 'Uses Doubao Voice HTTP streaming API (X-Api-Key + word alignment LipSync). Use a CORS proxy URL if blocked by browser.',
   },
   {
     id: 'minimax',
@@ -124,7 +162,13 @@ export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
       model: 'speech-2.8-hd',
       voice: 'female-tianmei',
     },
-    models: ['speech-2.8-hd', 'speech-2.8-turbo', 'speech-2.6-hd', 'speech-02-hd'],
+    models: [
+      { id: 'speech-2.8-hd', label: 'speech-2.8-hd' },
+      { id: 'speech-2.8-turbo', label: 'speech-2.8-turbo' },
+      { id: 'speech-2.6-hd', label: 'speech-2.6-hd' },
+      { id: 'speech-02-hd', label: 'speech-02-hd' },
+    ],
+    modelSelectMode: 'input',
     voices: [
       { id: 'female-tianmei', label: '甜美女性 (female-tianmei)' },
       { id: 'female-shaonv', label: '元气少女 (female-shaonv)' },
@@ -134,7 +178,6 @@ export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
       { id: 'Calm_Woman', label: 'Calm Woman (English)' },
     ],
     usesModelField: true,
-    usesAppIdField: false,
     hintZh: '调用 MiniMax /v1/t2a_v2（海外账号可将地址改为 https://api.minimax.io）。密钥仅存本机。',
     hintEn: 'Calls MiniMax /v1/t2a_v2 (use https://api.minimax.io for global accounts). Local only.',
   },
@@ -142,6 +185,14 @@ export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
 
 export function getProviderSpec(id: CloudProviderId): CloudProviderSpec {
   return CLOUD_PROVIDERS.find((p) => p.id === id) ?? CLOUD_PROVIDERS[0];
+}
+
+export function getProviderVoices(id: CloudProviderId, model?: string): CloudVoiceOption[] {
+  const spec = getProviderSpec(id);
+  if (spec.voicesByModel && model && spec.voicesByModel[model]) {
+    return spec.voicesByModel[model];
+  }
+  return spec.voices;
 }
 
 export function createDefaultProviderConfigs(): Record<CloudProviderId, ProviderCredentials> {
@@ -168,9 +219,6 @@ export function hexToArrayBuffer(hex: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-/**
- * Decode Base64 string into Uint8Array (browser & Node compatible)
- */
 function base64ToUint8Array(b64: string): Uint8Array {
   if (typeof atob === 'function') {
     const bin = atob(b64);
@@ -178,16 +226,21 @@ function base64ToUint8Array(b64: string): Uint8Array {
     for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
   }
-  // Node fallback for unit tests
   const buf = Buffer.from(b64, 'base64');
   return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
 }
 
 /**
- * Parse Volcengine v3 Chunked NDJSON / SSE response stream and concatenate Base64 MP3 frames
+ * Parse Volcengine Seed-TTS 3.0/2.0 HTTP streaming JSONL response:
+ * - `event: "ready"`     -> session ready
+ * - `event: "audio"`     -> base64 MP3 chunk in `audio`
+ * - `event: "alignment"` -> word-level timestamps in `words[]` (`word`, `startTime`, `endTime`)
+ * - `event: "final"`     -> stream complete (`reason: "TTS_STREAM_FINAL_REASON_CLOSED"`)
+ * - `event: "error"`     -> structured error in `error.{type, code, message}`
  */
-export function decodeVolcengineStreamText(rawText: string): ArrayBuffer {
+export function decodeVolcengineJsonlStream(rawText: string): SynthesizeResult {
   const chunks: Uint8Array[] = [];
+  const words: WordAlignment[] = [];
   let totalBytes = 0;
   let lastError: string | null = null;
 
@@ -199,16 +252,50 @@ export function decodeVolcengineStreamText(rawText: string): ArrayBuffer {
       line = line.slice(5).trim();
     }
     if (!line || line === '[DONE]') continue;
+
     let obj: Record<string, unknown>;
     try {
       obj = JSON.parse(line) as Record<string, unknown>;
     } catch {
       continue;
     }
-    const code = typeof obj.code === 'number' ? obj.code : 0;
-    if (code !== 0 && code !== 20000000) {
-      lastError = `${code}: ${String(obj.message ?? 'Volcengine TTS error')}`;
+
+    const evt = typeof obj.event === 'string' ? obj.event : '';
+    if (evt === 'error' || (obj.error && typeof obj.error === 'object')) {
+      const errObj = obj.error as Record<string, unknown> | undefined;
+      const errCode = errObj?.code ?? obj.code ?? 'error';
+      const errMsg = errObj?.message ?? obj.message ?? 'Volcengine TTS error';
+      lastError = `${String(errCode)}: ${String(errMsg)}`;
+      continue;
     }
+
+    if (evt === 'audio' && typeof obj.audio === 'string' && obj.audio.length > 0) {
+      const part = base64ToUint8Array(obj.audio);
+      chunks.push(part);
+      totalBytes += part.byteLength;
+      continue;
+    }
+
+    if (evt === 'alignment' && Array.isArray(obj.words)) {
+      for (const w of obj.words) {
+        if (!w || typeof w !== 'object') continue;
+        const rec = w as Record<string, unknown>;
+        if (
+          typeof rec.word === 'string' &&
+          typeof rec.startTime === 'number' &&
+          typeof rec.endTime === 'number'
+        ) {
+          words.push({
+            word: rec.word,
+            startTime: rec.startTime,
+            endTime: rec.endTime,
+          });
+        }
+      }
+      continue;
+    }
+
+    // Fallback compatibility if a custom proxy returns `{ data: "<base64>" }`
     if (typeof obj.data === 'string' && obj.data.length > 0) {
       const part = base64ToUint8Array(obj.data);
       chunks.push(part);
@@ -217,7 +304,7 @@ export function decodeVolcengineStreamText(rawText: string): ArrayBuffer {
   }
 
   if (totalBytes === 0) {
-    throw new Error(lastError ?? '火山引擎未返回有效音频数据，请检查 App ID / Access Token / Resource ID / 音色权限');
+    throw new Error(lastError ?? '火山引擎未返回有效音频数据，请检查 API Key、模型与音色权限');
   }
 
   const merged = new Uint8Array(totalBytes);
@@ -226,7 +313,10 @@ export function decodeVolcengineStreamText(rawText: string): ArrayBuffer {
     merged.set(c, offset);
     offset += c.byteLength;
   }
-  return merged.buffer;
+  return {
+    audio: merged.buffer,
+    words: words.length > 0 ? words : undefined,
+  };
 }
 
 export class CloudTtsError extends Error {
@@ -250,7 +340,7 @@ function makeUuid(): string {
 }
 
 /**
- * Synthesize speech audio (MP3 ArrayBuffer) using the selected cloud provider
+ * Synthesize speech audio (MP3 ArrayBuffer + optional word alignment) using the selected cloud provider
  */
 export async function synthesizeCloudSpeech(
   provider: CloudProviderId,
@@ -258,18 +348,14 @@ export async function synthesizeCloudSpeech(
   text: string,
   rate: number,
   signal?: AbortSignal
-): Promise<ArrayBuffer> {
+): Promise<SynthesizeResult> {
   const defaultBase = getProviderSpec(provider).defaultConfig.baseUrl;
   const base = (creds.baseUrl.trim() || defaultBase).replace(/\/+$/, '');
   const key = creds.apiKey.trim();
-  const appId = creds.appId.trim();
   const model = creds.model.trim();
   const voice = creds.voice.trim();
 
   if (!key) throw new CloudTtsError('config', 'missing API key');
-  if (provider === 'volcengine' && !appId) {
-    throw new CloudTtsError('config', 'missing App ID');
-  }
 
   if (provider === 'openai') {
     const endpoint = base.endsWith('/audio/speech') ? base : `${base}/audio/speech`;
@@ -292,7 +378,7 @@ export async function synthesizeCloudSpeech(
       const detail = await res.text().catch(() => '');
       throw new CloudTtsError('network', `OpenAI HTTP ${res.status}${detail ? `: ${detail.slice(0, 180)}` : ''}`);
     }
-    return res.arrayBuffer();
+    return { audio: await res.arrayBuffer() };
   }
 
   if (provider === 'grok') {
@@ -316,43 +402,64 @@ export async function synthesizeCloudSpeech(
       const detail = await res.text().catch(() => '');
       throw new CloudTtsError('network', `Grok HTTP ${res.status}${detail ? `: ${detail.slice(0, 180)}` : ''}`);
     }
-    return res.arrayBuffer();
+    return { audio: await res.arrayBuffer() };
   }
 
   if (provider === 'volcengine') {
-    const endpoint = base.includes('/api/v3/tts/') ? base : `${base}/api/v3/tts/unidirectional`;
-    // Convert speed ratio (0.6..1.6) to Volcengine speech_rate (-50..100, where 0 = 1.0x)
-    const speechRate = Math.round(clamp((rate - 1) * 100, -50, 100));
+    // Official Seed-TTS 3.0 / 2.0 HTTP streaming endpoint:
+    // POST https://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice_id}/streaming
+    const modelId = model || 'doubao-seed-tts-3.0';
+    const fallbackVoice = getProviderVoices('volcengine', modelId)[0]?.id ?? 'multi_female_tuanzi_v3_uranus_bigtts';
+    const voiceId = voice || fallbackVoice;
+    const encodedVoice = encodeURIComponent(voiceId);
+    const endpoint = base.includes('/api/v3/text-to-speech/')
+      ? base.replace('{voice_id}', encodedVoice)
+      : `${base}/api/v3/text-to-speech/${encodedVoice}/streaming`;
+
     const res = await fetch(endpoint, {
       method: 'POST',
       signal,
       headers: {
         'Content-Type': 'application/json',
-        'X-Api-App-Key': appId,
-        'X-Api-Access-Key': key,
-        'X-Api-Resource-Id': model || 'seed-tts-2.0',
-        'X-Api-Request-Id': makeUuid(),
+        'X-Api-Key': key,
+        'X-Request-Id': makeUuid(),
       },
       body: JSON.stringify({
-        user: { uid: 'mengmeng-studio-user' },
-        req_params: {
-          text,
-          speaker: voice || 'zh_female_tianmeixiaoyuan_moon_bigtts',
-          audio_params: {
-            format: 'mp3',
-            sample_rate: 24000,
-            speech_rate: speechRate,
-          },
+        text,
+        model_id: modelId,
+        language_code: 'auto',
+        output_format: {
+          format: 'mp3',
+          sample_rate: 24000,
+          bit_rate: 64000,
         },
+        voice_settings: {
+          speed: clamp(rate, 0.5, 2.0),
+          volume: 1.0,
+          pitch: 0,
+        },
+        enable_subtitle: true,
+        enable_inline_tag: true,
       }),
     });
+
+    const rawText = await res.text().catch(() => '');
     if (!res.ok) {
-      const detail = await res.text().catch(() => '');
-      throw new CloudTtsError('network', `火山引擎 HTTP ${res.status}${detail ? `: ${detail.slice(0, 180)}` : ''}`);
+      // Parse Volcengine structured `error` event if present
+      let detail = rawText.slice(0, 200);
+      try {
+        const parsed = JSON.parse(rawText) as { error?: { code?: string; message?: string } };
+        if (parsed.error?.message) {
+          detail = `${parsed.error.code ?? res.status}: ${parsed.error.message}`;
+        }
+      } catch {
+        // keep raw snippet
+      }
+      throw new CloudTtsError('network', `火山引擎 HTTP ${res.status}${detail ? ` - ${detail}` : ''}`);
     }
-    const rawText = await res.text();
+
     try {
-      return decodeVolcengineStreamText(rawText);
+      return decodeVolcengineJsonlStream(rawText);
     } catch (err) {
       throw new CloudTtsError('decode', err instanceof Error ? err.message : String(err));
     }
@@ -398,7 +505,7 @@ export async function synthesizeCloudSpeech(
 
   const contentType = res.headers.get('content-type') || '';
   if (contentType.includes('audio/')) {
-    return res.arrayBuffer();
+    return { audio: await res.arrayBuffer() };
   }
 
   const payload = (await res.json()) as {
@@ -417,7 +524,7 @@ export async function synthesizeCloudSpeech(
     throw new CloudTtsError('decode', 'MiniMax 未返回音频数据');
   }
   try {
-    return hexToArrayBuffer(hexAudio);
+    return { audio: hexToArrayBuffer(hexAudio) };
   } catch (err) {
     throw new CloudTtsError('decode', err instanceof Error ? err.message : String(err));
   }

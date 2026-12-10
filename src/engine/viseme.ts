@@ -23,6 +23,12 @@ export interface VisemeTimeline {
   totalMs: number;
 }
 
+export interface WordAlignment {
+  word: string;
+  startTime: number; // seconds
+  endTime: number; // seconds
+}
+
 type PinyinFn = (text: string, options?: Record<string, unknown>) => string[];
 
 let pinyinLoader: Promise<PinyinFn | null> | null = null;
@@ -325,4 +331,61 @@ export function findSegmentAt(tl: VisemeTimeline, ms: number): VisemeSegment | n
     }
   }
   return ans >= 0 ? segs[ans] : segs[0];
+}
+
+/**
+ * Build an exact millisecond-accurate AIUEO Viseme timeline directly from server-returned
+ * word-level alignment timestamps (e.g. Volcengine Seed-TTS 3.0 `alignment` event).
+ */
+export async function buildVisemeTimelineFromWords(
+  words: WordAlignment[]
+): Promise<VisemeTimeline> {
+  const valid = words
+    .filter((w) => typeof w.word === 'string' && Number.isFinite(w.startTime) && Number.isFinite(w.endTime) && w.endTime > w.startTime)
+    .sort((a, b) => a.startTime - b.startTime);
+
+  if (valid.length === 0) {
+    return { segments: [], totalMs: 0 };
+  }
+
+  const segments: VisemeSegment[] = [];
+  let cursorMs = 0;
+  let charCursor = 0;
+
+  for (const item of valid) {
+    const startMs = Math.max(cursorMs, item.startTime * 1000);
+    const endMs = Math.max(startMs + 20, item.endTime * 1000);
+    const durMs = endMs - startMs;
+
+    if (startMs > cursorMs + 5) {
+      segments.push({
+        viseme: 'REST',
+        startMs: cursorMs,
+        durMs: startMs - cursorMs,
+        charIndex: charCursor,
+      });
+    }
+
+    const sub = await buildVisemeTimeline(item.word, 1);
+    const nonRest = sub.segments.filter((s) => s.viseme !== 'REST');
+    if (nonRest.length === 0) {
+      segments.push({ viseme: 'REST', startMs, durMs, charIndex: charCursor });
+    } else {
+      const subTotal = sub.totalMs > 0 ? sub.totalMs : durMs;
+      const scale = durMs / subTotal;
+      for (const s of sub.segments) {
+        segments.push({
+          viseme: s.viseme,
+          startMs: startMs + s.startMs * scale,
+          durMs: Math.max(8, s.durMs * scale),
+          charIndex: charCursor + s.charIndex,
+        });
+      }
+    }
+
+    cursorMs = endMs;
+    charCursor += item.word.length;
+  }
+
+  return { segments, totalMs: cursorMs };
 }

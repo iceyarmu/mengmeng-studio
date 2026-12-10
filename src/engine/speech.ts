@@ -18,6 +18,7 @@ import {
 } from './ttsProviders';
 import {
   buildVisemeTimeline,
+  buildVisemeTimelineFromWords,
   findSegmentAt,
   scaleTimeline,
   type Viseme,
@@ -93,6 +94,18 @@ function loadSettings(): SpeechSettings {
           const merged = { ...mergedProviders[id], ...parsed.providers[id] };
           if (!merged.baseUrl.trim()) {
             merged.baseUrl = mergedProviders[id].baseUrl;
+          }
+          // Migrate legacy Volcengine openspeech/seed-tts-2.0 settings to new Seed-TTS 3.0 HTTP streaming defaults
+          if (id === 'volcengine') {
+            if (merged.baseUrl.includes('openspeech.bytedance.com')) {
+              merged.baseUrl = mergedProviders.volcengine.baseUrl;
+            }
+            if (merged.model !== 'doubao-seed-tts-3.0' && merged.model !== 'doubao-seed-tts-2.0') {
+              merged.model = mergedProviders.volcengine.model;
+            }
+            if (merged.model === 'doubao-seed-tts-3.0' && merged.voice.startsWith('zh_')) {
+              merged.voice = mergedProviders.volcengine.voice;
+            }
           }
           mergedProviders[id] = merged;
         }
@@ -250,8 +263,8 @@ export class SpeechEngine {
       const creds = this.settings.providers[providerId];
       const rate = this.settings.rate;
 
-      // Kick off Viseme timeline building in parallel with cloud TTS synthesis
-      const [audioBuf, baseTimeline] = await Promise.all([
+      // Kick off fallback Viseme timeline building in parallel with cloud TTS synthesis
+      const [synthResult, baseTimeline] = await Promise.all([
         synthesizeCloudSpeech(providerId, creds, trimmed, rate, ctrl.signal),
         buildVisemeTimeline(trimmed, rate),
       ]);
@@ -267,7 +280,7 @@ export class SpeechEngine {
       const ctx = new AudioCtxCtor();
       let decoded: AudioBuffer;
       try {
-        decoded = await ctx.decodeAudioData(audioBuf.slice(0));
+        decoded = await ctx.decodeAudioData(synthResult.audio.slice(0));
       } catch {
         void ctx.close().catch(() => undefined);
         throw new CloudTtsError('decode', '音频解码失败，请检查返回格式或音色配置');
@@ -277,12 +290,21 @@ export class SpeechEngine {
         return;
       }
 
-      // Scale AIUEO Viseme timeline 1:1 to actual decoded audio duration
+      // Prefer exact server-returned word alignment timestamps (e.g. Volcengine Seed-TTS 3.0) when available!
       const actualMs = decoded.duration * 1000;
-      this.timeline =
-        baseTimeline.totalMs > 0
-          ? scaleTimeline(baseTimeline, actualMs / baseTimeline.totalMs)
-          : baseTimeline;
+      if (synthResult.words && synthResult.words.length > 0) {
+        const aligned = await buildVisemeTimelineFromWords(synthResult.words);
+        if (token !== this.token) {
+          void ctx.close().catch(() => undefined);
+          return;
+        }
+        this.timeline = aligned.segments.length > 0 ? aligned : baseTimeline;
+      } else {
+        this.timeline =
+          baseTimeline.totalMs > 0
+            ? scaleTimeline(baseTimeline, actualMs / baseTimeline.totalMs)
+            : baseTimeline;
+      }
 
       const source = ctx.createBufferSource();
       source.buffer = decoded;
