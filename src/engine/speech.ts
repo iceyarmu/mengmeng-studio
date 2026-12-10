@@ -90,7 +90,11 @@ function loadSettings(): SpeechSettings {
     if (parsed.providers && typeof parsed.providers === 'object') {
       for (const id of ['openai', 'grok', 'volcengine', 'minimax'] as CloudProviderId[]) {
         if (parsed.providers[id]) {
-          mergedProviders[id] = { ...mergedProviders[id], ...parsed.providers[id] };
+          const merged = { ...mergedProviders[id], ...parsed.providers[id] };
+          if (!merged.baseUrl.trim()) {
+            merged.baseUrl = mergedProviders[id].baseUrl;
+          }
+          mergedProviders[id] = merged;
         }
       }
     }

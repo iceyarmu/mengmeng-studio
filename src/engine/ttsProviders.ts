@@ -259,13 +259,13 @@ export async function synthesizeCloudSpeech(
   rate: number,
   signal?: AbortSignal
 ): Promise<ArrayBuffer> {
-  const base = creds.baseUrl.trim().replace(/\/+$/, '');
+  const defaultBase = getProviderSpec(provider).defaultConfig.baseUrl;
+  const base = (creds.baseUrl.trim() || defaultBase).replace(/\/+$/, '');
   const key = creds.apiKey.trim();
   const appId = creds.appId.trim();
   const model = creds.model.trim();
   const voice = creds.voice.trim();
 
-  if (!base) throw new CloudTtsError('config', 'missing endpoint');
   if (!key) throw new CloudTtsError('config', 'missing API key');
   if (provider === 'volcengine' && !appId) {
     throw new CloudTtsError('config', 'missing App ID');

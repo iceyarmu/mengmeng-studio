@@ -127,7 +127,12 @@ export const SpeechPanel: React.FC<SpeechPanelProps> = ({ locale, activeCharacte
           className="speech-input"
           value={creds.baseUrl}
           onChange={(e) => engine.updateActiveProviderConfig({ baseUrl: e.target.value })}
-          placeholder={t(locale, 'speech.endpoint')}
+          onBlur={() => {
+            if (!creds.baseUrl.trim()) {
+              engine.updateActiveProviderConfig({ baseUrl: spec.defaultConfig.baseUrl });
+            }
+          }}
+          placeholder={spec.defaultConfig.baseUrl}
           aria-label={t(locale, 'speech.endpoint')}
         />
 
