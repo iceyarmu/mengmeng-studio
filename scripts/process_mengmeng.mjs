@@ -780,12 +780,14 @@ async function main() {
   const drawstringL = extractDrawstring(464, 502);
 
   // --- 2. Arms (Sky-blue short sleeves + stitched bear paws) & Fluffy Round Bear Tail ---
-  const armRRaw = maskBuf(armsTailClean, (x, y) => (x < 415 && y >= 420 && y <= 870 ? 1 : 0));
-  const armLRaw = maskBuf(armsTailClean, (x, y) => (x > 445 && y >= 420 && y <= 870 ? 1 : 0));
+  // Strictly exclude the center bear tail island (x: 340..525, y: 690..880) so zero tail pixels ever bleed into arm_R / arm_L!
+  const inTailBox = (x, y) => x >= 340 && x <= 525 && y >= 690 && y <= 880;
+  const armRRaw = maskBuf(armsTailClean, (x, y) => (x < 415 && y >= 420 && y <= 870 && !inTailBox(x, y) ? 1 : 0));
+  const armLRaw = maskBuf(armsTailClean, (x, y) => (x > 445 && y >= 420 && y <= 870 && !inTailBox(x, y) ? 1 : 0));
   const armR = transformBuf(armRRaw, 247, 646, 1.0, 1.0, 6, 0);
   const armL = transformBuf(armLRaw, 615, 646, 1.0, 1.0, -6, 0);
 
-  const tailExtracted = maskBuf(armsTailClean, (x, y) => (x >= 330 && x <= 530 && y >= 690 && y <= 880 ? 1 : 0));
+  const tailExtracted = maskBuf(armsTailClean, (x, y) => (inTailBox(x, y) ? 1 : 0));
   // Cute small short round teddy bear tail peeking gently behind right hip
   const tailBack = transformBuf(tailExtracted, 431, 783, 0.46, 0.46, 152, -16);
 
