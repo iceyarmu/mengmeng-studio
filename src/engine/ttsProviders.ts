@@ -148,8 +148,8 @@ export const CLOUD_PROVIDERS: CloudProviderSpec[] = [
       'doubao-seed-tts-2.0': VOLC_VOICES_2_0,
     },
     usesModelField: true,
-    hintZh: '按豆包语音 HTTP 单向流式接口调用（X-Api-Key + 字词时间戳精准 LipSync）。如遇浏览器 CORS 限制，可将接口地址改为反代地址。',
-    hintEn: 'Uses Doubao Voice HTTP streaming API (X-Api-Key + word alignment LipSync). Use a CORS proxy URL if blocked by browser.',
+    hintZh: '调用豆包语音 HTTP 单向流式接口（支持字词时间戳精准 LipSync），密钥仅保存在本机浏览器。',
+    hintEn: 'Calls Doubao Voice HTTP streaming API with word-level LipSync. Key stays in your browser only.',
   },
   {
     id: 'minimax',
@@ -406,23 +406,27 @@ export async function synthesizeCloudSpeech(
   }
 
   if (provider === 'volcengine') {
-    // Official Seed-TTS 3.0 / 2.0 HTTP streaming endpoint:
-    // POST https://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice_id}/streaming
+    // Official Seed-TTS 3.0 / 2.0 HTTP streaming endpoint using CORS-safe `?api_key=` query auth
+    // (only sends CORS-whitelisted headers `Content-Type` and `X-Api-Request-Id` so browsers connect directly with zero proxy!)
     const modelId = model || 'doubao-seed-tts-3.0';
     const fallbackVoice = getProviderVoices('volcengine', modelId)[0]?.id ?? 'multi_female_tuanzi_v3_uranus_bigtts';
     const voiceId = voice || fallbackVoice;
     const encodedVoice = encodeURIComponent(voiceId);
-    const endpoint = base.includes('/api/v3/text-to-speech/')
-      ? base.replace('{voice_id}', encodedVoice)
-      : `${base}/api/v3/text-to-speech/${encodedVoice}/streaming`;
+    const [urlNoQuery, existingQuery] = base.split('?');
+    const cleanBase = urlNoQuery.replace(/\/+$/, '');
+    const endpointPath = cleanBase.includes('/api/v3/text-to-speech/')
+      ? cleanBase.replace('{voice_id}', encodedVoice)
+      : `${cleanBase}/api/v3/text-to-speech/${encodedVoice}/streaming`;
+    const params = new URLSearchParams(existingQuery ?? '');
+    params.set('api_key', key);
+    const endpoint = `${endpointPath}?${params.toString()}`;
 
     const res = await fetch(endpoint, {
       method: 'POST',
       signal,
       headers: {
         'Content-Type': 'application/json',
-        'X-Api-Key': key,
-        'X-Request-Id': makeUuid(),
+        'X-Api-Request-Id': makeUuid(),
       },
       body: JSON.stringify({
         text,
