@@ -200,9 +200,16 @@ export class WebGL2Live2DRenderer {
 
   async loadRig(manifestUrl = './model/rig.json'): Promise<RigManifest> {
     const seq = ++this.loadSeq;
-    const resp = await fetch(manifestUrl);
+    const ver = typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : '1';
+    const withVer = (u: string) => (u.includes('?') ? `${u}&v=${ver}` : `${u}?v=${ver}`);
+
+    const resp = await fetch(withVer(manifestUrl), { cache: 'no-cache' });
     if (!resp.ok) throw new Error(`Failed to fetch rig manifest: ${resp.status}`);
-    const manifest: RigManifest = await resp.json();
+    const rawManifest: RigManifest = await resp.json();
+    const manifest: RigManifest = {
+      ...rawManifest,
+      parts: rawManifest.parts.map((p) => ({ ...p, src: withVer(p.src) })),
+    };
 
     const sortedParts = [...manifest.parts].sort((a, b) => a.zIndex - b.zIndex);
     const images = await Promise.all(sortedParts.map((p) => loadImage(p.src)));
